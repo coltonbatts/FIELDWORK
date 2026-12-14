@@ -11,10 +11,12 @@ const FIELD_HEIGHT = 340;
 /**
  * GPU-evaluated procedural harmonic terrain surface.
  * Provides an immediately photogenic, offline-capable test signal without
- * requiring camera permission.
+ * requiring camera permission. Supports optional deterministic `?fixedTime=<sec>`
+ * query parameter for reproducible visual regression and preset captures.
  */
 export class ProceduralInput implements InputSource {
   readonly kind = 'procedural' as const;
+  readonly sourceId = 'procedural:harmonic-terrain';
   readonly label = 'PROCEDURAL';
 
   private target: THREE.WebGLRenderTarget | null = null;
@@ -24,6 +26,21 @@ export class ProceduralInput implements InputSource {
   private geometry: THREE.PlaneGeometry | null = null;
   private ready = false;
   private simTime = 0;
+  private fixedTime: number | null = null;
+
+  constructor(fixedTime?: number | null) {
+    if (typeof fixedTime === 'number' && Number.isFinite(fixedTime)) {
+      this.fixedTime = fixedTime;
+    } else if (typeof window !== 'undefined') {
+      const raw = new URLSearchParams(window.location.search).get('fixedTime');
+      if (raw !== null) {
+        const parsed = Number.parseFloat(raw);
+        if (Number.isFinite(parsed)) {
+          this.fixedTime = parsed;
+        }
+      }
+    }
+  }
 
   async activate(): Promise<void> {
     if (this.target) {
@@ -49,7 +66,7 @@ export class ProceduralInput implements InputSource {
       vertexShader: FULLSCREEN_QUAD_VERTEX,
       fragmentShader: PROCEDURAL_FIELD_FRAGMENT,
       uniforms: {
-        uTime: { value: 0 },
+        uTime: { value: this.fixedTime ?? 0 },
         uAspect: { value: FIELD_WIDTH / FIELD_HEIGHT },
       },
       depthTest: false,
@@ -66,7 +83,11 @@ export class ProceduralInput implements InputSource {
       return;
     }
 
-    this.simTime += dt;
+    if (this.fixedTime !== null) {
+      this.simTime = this.fixedTime;
+    } else {
+      this.simTime += dt;
+    }
     this.material.uniforms.uTime.value = this.simTime;
 
     const prevTarget = renderer.getRenderTarget();
@@ -86,6 +107,7 @@ export class ProceduralInput implements InputSource {
   getStatus(): InputSourceStatus {
     return {
       kind: 'procedural',
+      sourceId: this.sourceId,
       label: 'PROCEDURAL',
       detail: 'HARMONIC TERRAIN',
       width: FIELD_WIDTH,

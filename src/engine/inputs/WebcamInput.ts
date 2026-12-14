@@ -4,10 +4,12 @@ import type { InputSource, InputSourceStatus } from '@/types';
 /**
  * Local webcam input source.
  * Requests camera permission ONLY when explicitly activated, keeps all frames
- * strictly local in GPU memory, and releases all MediaStreamTracks on dispose.
+ * strictly local in GPU memory, handles cancellation mid-activation safely,
+ * and releases all MediaStreamTracks on dispose.
  */
 export class WebcamInput implements InputSource {
   readonly kind = 'webcam' as const;
+  readonly sourceId = 'webcam:live';
   readonly label = 'WEBCAM';
 
   private stream: MediaStream | null = null;
@@ -16,11 +18,12 @@ export class WebcamInput implements InputSource {
   private width = 0;
   private height = 0;
   private ready = false;
+  private disposed = false;
   private error: string | null = null;
   private deviceLabel = 'LIVE CAMERA';
 
   async activate(): Promise<void> {
-    this.dispose();
+    this.disposed = false;
     this.error = null;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -28,8 +31,10 @@ export class WebcamInput implements InputSource {
       throw new Error(this.error);
     }
 
+    let acquiredStream: MediaStream | null = null;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      acquiredStream = await navigator.mediaDevices.getUserMedia({
         video: {
           width: { ideal: 1280 },
           height: { ideal: 720 },
@@ -38,8 +43,16 @@ export class WebcamInput implements InputSource {
         audio: false,
       });
 
-      this.stream = stream;
-      const track = stream.getVideoTracks()[0];
+      // If disposed/superseded while getUserMedia was awaiting, release immediately
+      if (this.disposed) {
+        this.stopStreamTracks(acquiredStream);
+        acquiredStream = null;
+        throw new Error('Camera activation cancelled.');
+      }
+
+      this.stream = acquiredStream;
+      acquiredStream = null;
+      const track = this.stream.getVideoTracks()[0];
       if (track?.label) {
         this.deviceLabel = track.label.toUpperCase();
       }
@@ -48,10 +61,14 @@ export class WebcamInput implements InputSource {
       video.playsInline = true;
       video.muted = true;
       video.autoplay = true;
-      video.srcObject = stream;
+      video.srcObject = this.stream;
       this.video = video;
 
       await new Promise<void>((resolve, reject) => {
+        if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+          resolve();
+          return;
+        }
         const onLoaded = () => {
           cleanup();
           resolve();
@@ -68,7 +85,17 @@ export class WebcamInput implements InputSource {
         video.addEventListener('error', onError, { once: true });
       });
 
+      if (this.disposed) {
+        this.dispose();
+        throw new Error('Camera activation cancelled.');
+      }
+
       await video.play();
+
+      if (this.disposed) {
+        this.dispose();
+        throw new Error('Camera activation cancelled.');
+      }
 
       this.width = video.videoWidth || 1280;
       this.height = video.videoHeight || 720;
@@ -82,6 +109,9 @@ export class WebcamInput implements InputSource {
       this.texture = texture;
       this.ready = true;
     } catch (err) {
+      if (acquiredStream) {
+        this.stopStreamTracks(acquiredStream);
+      }
       this.dispose();
       const message = this.formatMediaError(err);
       this.error = message;
@@ -106,6 +136,7 @@ export class WebcamInput implements InputSource {
   getStatus(): InputSourceStatus {
     return {
       kind: 'webcam',
+      sourceId: this.sourceId,
       label: 'WEBCAM',
       detail: this.error ? this.error : this.ready ? this.deviceLabel : 'INACTIVE',
       width: this.width,
@@ -116,10 +147,10 @@ export class WebcamInput implements InputSource {
   }
 
   dispose(): void {
+    this.disposed = true;
+
     if (this.stream) {
-      for (const track of this.stream.getTracks()) {
-        track.stop();
-      }
+      this.stopStreamTracks(this.stream);
       this.stream = null;
     }
 
@@ -139,6 +170,12 @@ export class WebcamInput implements InputSource {
     this.width = 0;
     this.height = 0;
     this.ready = false;
+  }
+
+  private stopStreamTracks(stream: MediaStream): void {
+    for (const track of stream.getTracks()) {
+      track.stop();
+    }
   }
 
   private formatMediaError(err: unknown): string {

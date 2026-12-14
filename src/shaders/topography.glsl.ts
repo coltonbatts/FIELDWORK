@@ -44,10 +44,22 @@ vec3 computeBasePoint(float u, float lineV) {
 vec3 computeDisplacedPoint(float u, float lineV, out float elevation) {
   elevation = sampleElevation(u, lineV);
   vec3 basePos = computeBasePoint(u, lineV);
-  // Scale elevation visually across perspective range so silhouette stays balanced
-  float ampScale = mix(0.46, 0.58, uPerspective);
+  // Scale elevation proportionally with plane height so silhouette stays balanced across aspect ratios
+  float heightFactor = uPlaneHeight / 1.36;
+  float ampScale = mix(0.46, 0.58, uPerspective) * heightFactor;
   basePos.y += elevation * uAmplitude * ampScale;
   return basePos;
+}
+`;
+
+const SRGB_HELPER_GLSL = /* glsl */ `
+uniform float uForceSrgb;
+
+vec3 encodeLinearToSrgb(vec3 c) {
+  vec3 clamped = max(c, vec3(0.0));
+  vec3 lo = clamped * 12.92;
+  vec3 hi = pow(clamped, vec3(1.0 / 2.4)) * 1.055 - 0.055;
+  return mix(lo, hi, step(vec3(0.0031308), clamped));
 }
 `;
 
@@ -82,10 +94,14 @@ export const TOPOGRAPHY_SKIRT_FRAGMENT = /* glsl */ `
 precision highp float;
 
 uniform vec3 uBackgroundColor;
+${SRGB_HELPER_GLSL}
 
 void main() {
   gl_FragColor = vec4(uBackgroundColor, 1.0);
   #include <colorspace_fragment>
+  if (uForceSrgb > 0.5) {
+    gl_FragColor.rgb = encodeLinearToSrgb(gl_FragColor.rgb);
+  }
 }
 `;
 
@@ -157,6 +173,7 @@ uniform vec3 uForegroundColor;
 uniform float uPixelRatio;
 uniform float uLineThickness;
 uniform float uPerspective;
+${SRGB_HELPER_GLSL}
 
 varying float vEdgeDistPx;
 varying float vHalfStrokePx;
@@ -185,5 +202,8 @@ void main() {
 
   gl_FragColor = vec4(uForegroundColor, alpha);
   #include <colorspace_fragment>
+  if (uForceSrgb > 0.5) {
+    gl_FragColor.rgb = encodeLinearToSrgb(gl_FragColor.rgb);
+  }
 }
 `;

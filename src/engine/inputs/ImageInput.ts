@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import type { InputSource, InputSourceStatus } from '@/types';
 
+const ALLOWED_IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|avif|bmp|tiff?|svg)$/i;
+
 /**
  * Local photograph input source.
- * Loads user-selected image files strictly in-browser with full GPU texture disposal.
+ * Validates file type/size, decodes strictly in-browser, revokes object URLs
+ * immediately, handles cancellation mid-decode, and disposes GPU textures cleanly.
  */
 export class ImageInput implements InputSource {
   readonly kind = 'image' as const;
@@ -11,18 +14,33 @@ export class ImageInput implements InputSource {
 
   private texture: THREE.Texture | null = null;
   private fileName = 'NO FILE LOADED';
+  private _sourceId = 'image:none';
   private width = 0;
   private height = 0;
   private ready = false;
+  private disposed = false;
   private error: string | null = null;
 
+  get sourceId(): string {
+    return this._sourceId;
+  }
+
   async activate(): Promise<void> {
-    // Activation is a no-op if an image is already loaded; user loads via loadFile().
+    this.disposed = false;
   }
 
   async loadFile(file: File): Promise<void> {
-    if (!file.type.startsWith('image/')) {
-      this.error = 'Unsupported file format. Select an image file.';
+    this.disposed = false;
+
+    if (!file || file.size === 0) {
+      this.error = 'Image file is empty.';
+      throw new Error(this.error);
+    }
+
+    const hasImageMime = file.type.startsWith('image/');
+    const hasImageExt = ALLOWED_IMAGE_EXTENSIONS.test(file.name);
+    if (!hasImageMime && !hasImageExt) {
+      this.error = `Unsupported file "${file.name}". Select a PNG, JPEG, WebP, or AVIF image.`;
       throw new Error(this.error);
     }
 
@@ -35,8 +53,16 @@ export class ImageInput implements InputSource {
 
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Failed to decode image file.'));
+        img.onerror = () => reject(new Error(`Unable to decode "${file.name}". File may be corrupted.`));
       });
+
+      if (this.disposed) {
+        throw new Error('Image load cancelled.');
+      }
+
+      if (!img.naturalWidth || !img.naturalHeight) {
+        throw new Error(`Decoded image "${file.name}" has invalid dimensions.`);
+      }
 
       const nextTexture = new THREE.Texture(img);
       nextTexture.flipY = true;
@@ -53,6 +79,7 @@ export class ImageInput implements InputSource {
       this.width = img.naturalWidth;
       this.height = img.naturalHeight;
       this.fileName = file.name.toUpperCase();
+      this._sourceId = `image:${file.name}`;
       this.ready = true;
       this.error = null;
     } catch (err) {
@@ -79,6 +106,7 @@ export class ImageInput implements InputSource {
   getStatus(): InputSourceStatus {
     return {
       kind: 'image',
+      sourceId: this._sourceId,
       label: 'IMAGE',
       detail: this.error ? this.error : this.fileName,
       width: this.width,
@@ -89,6 +117,7 @@ export class ImageInput implements InputSource {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.texture?.dispose();
     this.texture = null;
     this.width = 0;
@@ -96,5 +125,6 @@ export class ImageInput implements InputSource {
     this.ready = false;
     this.error = null;
     this.fileName = 'NO FILE LOADED';
+    this._sourceId = 'image:none';
   }
 }
