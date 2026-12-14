@@ -443,12 +443,62 @@ input:focus-visible {
   min-height: 0;
   overflow: hidden;
   background: #050505;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fw-viewport.is-panning {
+  cursor: grabbing;
+}
+
+.fw-viewport.fw-cursor-hidden,
+.fw-viewport.fw-cursor-hidden * {
+  cursor: none !important;
+}
+
+.fw-stage {
+  position: relative;
+  flex-shrink: 0;
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.fw-stage.is-framed {
+  outline: 1px solid #262626;
 }
 
 .fw-viewport-canvas {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.fw-guides-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.fw-guide-line line {
+  stroke: rgba(255, 92, 42, 0.42);
+  stroke-width: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+
+.fw-guide-safe rect {
+  stroke: rgba(232, 232, 232, 0.34);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.fw-guide-crosshair line {
+  stroke: rgba(255, 92, 42, 0.8);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
 }
 
 .fw-drop-overlay {
@@ -788,4 +838,356 @@ input:focus-visible {
   .fw-topbar-res {
     display: none;
   }
+}
+
+/* Preset Pill in TopBar */
+.fw-preset-pill {
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-control);
+  color: var(--text-secondary);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.fw-preset-pill:hover {
+  border-color: var(--border-active);
+  color: var(--text-primary);
+}
+
+.fw-preset-dirty {
+  color: var(--accent);
+}
+
+/* Right Panel Tabs */
+.fw-panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 32px;
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--bg-control);
+  flex-shrink: 0;
+}
+
+.fw-panel-tab {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  border-right: 1px solid var(--border-primary);
+  border-bottom: 2px solid transparent;
+  transition: background-color 80ms linear, color 80ms linear;
+}
+
+.fw-panel-tab:last-child {
+  border-right: none;
+}
+
+.fw-panel-tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.fw-panel-tab.is-active {
+  color: var(--text-primary);
+  background: var(--bg-panel);
+  border-bottom-color: var(--accent);
+}
+
+/* Compact Grids & Inputs */
+.fw-format-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.fw-action-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+
+.fw-action-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.fw-grid-btn {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-control);
+  color: var(--text-secondary);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.fw-grid-btn:hover:not(:disabled) {
+  border-color: var(--border-active);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.fw-grid-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.fw-grid-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fw-custom-ratio-row,
+.fw-custom-dim-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fw-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.fw-text-input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-control);
+  color: var(--text-primary);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fw-text-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+/* Preset Manager Rows */
+.fw-preset-save-row {
+  display: flex;
+  gap: 6px;
+}
+
+.fw-preset-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+}
+
+.fw-preset-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 2px solid transparent;
+  background: var(--bg-control);
+}
+
+.fw-preset-row:last-child {
+  border-bottom: none;
+}
+
+.fw-preset-row.is-active {
+  border-left-color: var(--accent);
+  background: var(--bg-panel-elevated);
+}
+
+.fw-preset-select {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fw-preset-select:hover {
+  background: var(--bg-hover);
+}
+
+.fw-preset-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+}
+
+.fw-preset-row.is-active .fw-gen-item-code {
+  color: var(--accent);
+}
+
+.fw-preset-desc {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.fw-preset-rename-row {
+  flex: 1;
+  padding: 5px 6px;
+  display: flex;
+}
+
+.fw-preset-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  flex-shrink: 0;
+}
+
+.fw-mini-btn {
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.fw-mini-btn:hover {
+  border-color: var(--border-active);
+  color: var(--text-primary);
+}
+
+.fw-mini-btn.is-danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Diagnostics Overlay (Shift+D) */
+.fw-diagnostics {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 248px;
+  background: rgba(17, 17, 17, 0.94);
+  border: 1px solid var(--border-primary);
+  z-index: 15;
+  pointer-events: none;
+}
+
+.fw-diagnostics-header {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-primary);
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.fw-diagnostics-grid {
+  padding: 7px 8px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  font-size: 9px;
+}
+
+.fw-diag-k {
+  color: var(--text-secondary);
+  letter-spacing: 0.06em;
+}
+
+.fw-diag-v {
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.fw-diagnostics-foot {
+  padding: 5px 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Export Dialog Modal */
+.fw-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 5, 5, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.fw-modal {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-active);
+  display: flex;
+  flex-direction: column;
+}
+
+.fw-modal-body {
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fw-modal-footer {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-primary);
+  background: var(--bg-control);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fw-icon-close {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-primary);
+  padding: 2px 6px;
+}
+
+.fw-icon-close:hover {
+  color: var(--text-primary);
+  border-color: var(--border-active);
+}
+
+.fw-export-summary {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-control);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fw-export-warn {
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 11px;
 }

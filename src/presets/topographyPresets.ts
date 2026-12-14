@@ -1,28 +1,23 @@
 import type { TopographyParams } from '@/types';
+import {
+  DEFAULT_ANALYSIS_PARAMS,
+  DEFAULT_TOPOGRAPHY_GENERATOR_PARAMS,
+} from '@/utils/parameters';
 
 /**
- * Default artistic preset for 001 — TOPOGRAPHY.
- * Tuned for high-contrast gallery black, crisp archival white lines,
- * subtle three-dimensional perspective, and clean hidden-line occlusion.
+ * Default artistic preset for 001 — TOPOGRAPHY (001 SURVEY).
  */
 export const DEFAULT_TOPOGRAPHY_PARAMS: TopographyParams = {
-  lineCount: 76,
-  lineThickness: 1.25,
-  amplitude: 0.36,
-  sampleResolution: 240,
-  brightness: 0.02,
-  contrast: 1.32,
-  invert: false,
-  smoothing: 0.52,
-  perspective: 0.34,
-  occlusion: true,
-  backgroundColor: '#050505',
-  foregroundColor: '#F0F0EC',
-  mirror: false,
-  freeze: false,
+  ...DEFAULT_TOPOGRAPHY_GENERATOR_PARAMS,
+  brightness: DEFAULT_ANALYSIS_PARAMS.brightness,
+  contrast: DEFAULT_ANALYSIS_PARAMS.contrast,
+  invert: DEFAULT_ANALYSIS_PARAMS.invert,
+  smoothing: DEFAULT_ANALYSIS_PARAMS.smoothing,
+  mirror: DEFAULT_ANALYSIS_PARAMS.mirror,
+  freeze: DEFAULT_ANALYSIS_PARAMS.freeze,
 };
 
-export interface NumericParamSpec {
+export interface NumericSliderSpec {
   key:
     | 'lineCount'
     | 'lineThickness'
@@ -40,15 +35,8 @@ export interface NumericParamSpec {
   unit?: string;
 }
 
-export const TOPOGRAPHY_GEOMETRY_SPECS: NumericParamSpec[] = [
-  {
-    key: 'lineCount',
-    label: 'LINE COUNT',
-    min: 16,
-    max: 160,
-    step: 1,
-    decimals: 0,
-  },
+export const TOPOGRAPHY_GEOMETRY_SPECS: NumericSliderSpec[] = [
+  { key: 'lineCount', label: 'LINE COUNT', min: 16, max: 160, step: 1, decimals: 0 },
   {
     key: 'lineThickness',
     label: 'LINE THICKNESS',
@@ -58,14 +46,7 @@ export const TOPOGRAPHY_GEOMETRY_SPECS: NumericParamSpec[] = [
     decimals: 2,
     unit: 'PX',
   },
-  {
-    key: 'amplitude',
-    label: 'DISPLACEMENT',
-    min: 0.0,
-    max: 1.0,
-    step: 0.01,
-    decimals: 2,
-  },
+  { key: 'amplitude', label: 'DISPLACEMENT', min: 0.0, max: 1.0, step: 0.01, decimals: 2 },
   {
     key: 'sampleResolution',
     label: 'HORIZONTAL RES',
@@ -75,39 +56,11 @@ export const TOPOGRAPHY_GEOMETRY_SPECS: NumericParamSpec[] = [
     decimals: 0,
     unit: 'PTS',
   },
-  {
-    key: 'perspective',
-    label: 'PERSPECTIVE',
-    min: 0.0,
-    max: 1.0,
-    step: 0.01,
-    decimals: 2,
-  },
+  { key: 'perspective', label: 'PERSPECTIVE', min: 0.0, max: 1.0, step: 0.01, decimals: 2 },
 ];
 
-export const TOPOGRAPHY_SIGNAL_SPECS: NumericParamSpec[] = [
-  {
-    key: 'brightness',
-    label: 'BRIGHTNESS',
-    min: -0.5,
-    max: 0.5,
-    step: 0.01,
-    decimals: 2,
-  },
-  {
-    key: 'contrast',
-    label: 'CONTRAST',
-    min: 0.2,
-    max: 3.0,
-    step: 0.02,
-    decimals: 2,
-  },
-  {
-    key: 'smoothing',
-    label: 'SMOOTHING',
-    min: 0.0,
-    max: 0.96,
-    step: 0.01,
-    decimals: 2,
-  },
+export const TOPOGRAPHY_SIGNAL_SPECS: NumericSliderSpec[] = [
+  { key: 'brightness', label: 'BRIGHTNESS', min: -0.5, max: 0.5, step: 0.01, decimals: 2 },
+  { key: 'contrast', label: 'CONTRAST', min: 0.2, max: 3.0, step: 0.02, decimals: 2 },
+  { key: 'smoothing', label: 'SMOOTHING', min: 0.0, max: 0.96, step: 0.01, decimals: 2 },
 ];

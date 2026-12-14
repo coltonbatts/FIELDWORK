@@ -1,26 +1,42 @@
-import { useCallback, useEffect, useRef, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { ExportDialog } from '@/components/ExportDialog';
 import { LeftPanel } from '@/components/LeftPanel';
-import { RightPanel } from '@/components/RightPanel';
+import { RightPanel, type RightPanelTab } from '@/components/RightPanel';
 import { StatusBar } from '@/components/StatusBar';
 import { TopBar } from '@/components/TopBar';
 import { Viewport } from '@/components/Viewport';
 import { FieldworkEngine } from '@/engine/pipeline/FieldworkEngine';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import { useFieldworkStore } from '@/stores/useFieldworkStore';
+import {
+  extractAnalysisParams,
+  extractGeneratorParams,
+  useFieldworkStore,
+} from '@/stores/useFieldworkStore';
 import type { InputSourceKind } from '@/types';
 
 export function App() {
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const engineRef = useRef<FieldworkEngine | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const spaceStateRef = useRef({ held: false, dragged: false });
+  const stageSizeRef = useRef({ width: 936, height: 832 });
+
+  const [rightTab, setRightTab] = useState<RightPanelTab>('params');
+  const [maxTextureSize, setMaxTextureSize] = useState(4096);
 
   const uiHidden = useFieldworkStore((s) => s.uiHidden);
+  const darkroomMode = useFieldworkStore((s) => s.darkroomMode);
   const topography = useFieldworkStore((s) => s.topography);
+  const analysisQuality = useFieldworkStore((s) => s.analysisQuality);
+  const composition = useFieldworkStore((s) => s.composition);
+
+  const chromeHidden = uiHidden || darkroomMode;
 
   const notify = useCallback((message: string) => {
-    useFieldworkStore.getState().showToast(message);
+    const store = useFieldworkStore.getState();
+    if (store.darkroomMode) return;
+    store.showToast(message);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
@@ -33,30 +49,25 @@ export function App() {
   // Mount and manage headless graphics engine lifecycle
   useEffect(() => {
     const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
+    if (!canvas) return;
 
     const engine = new FieldworkEngine(canvas, {
       onTelemetry: (telemetry) => useFieldworkStore.getState().setTelemetry(telemetry),
       onInputStatus: (status) => useFieldworkStore.getState().setInputStatus(status),
     });
     engineRef.current = engine;
+    setMaxTextureSize(engine.getMaxExportDimension());
 
-    const rect = container.getBoundingClientRect();
-    void engine.start(rect.width, rect.height);
+    const initial = useFieldworkStore.getState();
+    engine.setGeneratorParams(extractGeneratorParams(initial.topography));
+    engine.setAnalysisParams(
+      extractAnalysisParams(initial.topography, initial.analysisQuality),
+    );
+    engine.setComposition(initial.composition);
 
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0) {
-          engine.resize(width, height);
-        }
-      }
-    });
-    resizeObserver.observe(container);
+    void engine.start(stageSizeRef.current.width, stageSizeRef.current.height);
 
     return () => {
-      resizeObserver.disconnect();
       engine.dispose();
       engineRef.current = null;
       if (toastTimerRef.current !== null) {
@@ -65,10 +76,17 @@ export function App() {
     };
   }, []);
 
-  // Push parameter changes into engine without restarting render loop
+  // Push parameter, analysis, and composition changes without restarting render loop
   useEffect(() => {
-    engineRef.current?.setParams(topography);
-  }, [topography]);
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.setGeneratorParams(extractGeneratorParams(topography));
+    engine.setAnalysisParams(extractAnalysisParams(topography, analysisQuality));
+  }, [topography, analysisQuality]);
+
+  useEffect(() => {
+    engineRef.current?.setComposition(composition);
+  }, [composition]);
 
   // Sync browser fullscreen state
   useEffect(() => {
@@ -77,6 +95,11 @@ export function App() {
     };
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  const handleStageResize = useCallback((width: number, height: number) => {
+    stageSizeRef.current = { width, height };
+    engineRef.current?.resize(width, height);
   }, []);
 
   const handleSelectInput = useCallback(
@@ -112,14 +135,11 @@ export function App() {
       useFieldworkStore.getState().setInputActivating(true);
       try {
         const status = await engine.loadImageFile(file);
-        notify(`IMAGE LOADED: ${status.detail}`);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load image.';
-        useFieldworkStore.getState().setInputStatus({
-          ...useFieldworkStore.getState().inputStatus,
-          error: msg,
-        });
-        notify(msg.toUpperCase());
+        if (status.error) {
+          notify(status.error.toUpperCase());
+        } else {
+          notify(`IMAGE LOADED: ${status.detail}`);
+        }
       } finally {
         useFieldworkStore.getState().setInputActivating(false);
       }
@@ -130,7 +150,6 @@ export function App() {
   const handleFileInputChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
-      // Reset input value so selecting the same file again still triggers onChange
       event.target.value = '';
       if (file) {
         void handleLoadImageFile(file);
@@ -159,29 +178,71 @@ export function App() {
 
   const handleReset = useCallback(() => {
     useFieldworkStore.getState().resetTopography();
-    notify('RESET 001 TOPOGRAPHY TO DEFAULTS');
+    notify('RESET TO 001 SURVEY FACTORY DEFAULTS');
   }, [notify]);
 
-  const handleCapturePng = useCallback(async () => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    try {
-      const filename = await engine.capturePng();
-      notify(`CAPTURED ${filename}`);
-    } catch {
-      notify('PNG CAPTURE FAILED');
-    }
-  }, [notify]);
+  const handleCyclePreset = useCallback(
+    (dir: 1 | -1) => {
+      const next = useFieldworkStore.getState().cyclePreset(dir);
+      notify(`PRESET: ${next.code ? `${next.code} ` : ''}${next.name}`);
+    },
+    [notify],
+  );
+
+  const executeExport = useCallback(
+    async (useCurrentViewport?: boolean) => {
+      const engine = engineRef.current;
+      if (!engine) return;
+
+      const state = useFieldworkStore.getState();
+      if (state.exporting) return;
+
+      const activePreset = state.getActivePreset();
+      state.setExporting(true);
+
+      try {
+        const result = await engine.exportStill({
+          preset: useCurrentViewport ? 'viewport' : state.exportPrefs.preset,
+          customWidth: state.exportPrefs.customWidth,
+          customHeight: state.exportPrefs.customHeight,
+          lockAspect: state.exportPrefs.lockAspect,
+          presetName: activePreset?.name ?? 'CUSTOM',
+        });
+        state.setExportDialogOpen(false);
+        notify(`EXPORTED ${result.filename} (${result.width}×${result.height})`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'PNG EXPORT FAILED';
+        notify(msg.toUpperCase());
+      } finally {
+        useFieldworkStore.getState().setExporting(false);
+      }
+    },
+    [notify],
+  );
 
   useKeyboardShortcuts({
-    onCapture: () => void handleCapturePng(),
+    onQuickCapture: () => void executeExport(false),
     onToggleFullscreen: handleToggleFullscreen,
     onReset: handleReset,
+    onCyclePreset: handleCyclePreset,
     onNotify: notify,
+    spaceStateRef,
   });
 
   return (
-    <div className={`fw-shell ${uiHidden ? 'fw-ui-hidden' : ''}`}>
+    <div
+      className={`fw-shell ${chromeHidden ? 'fw-ui-hidden' : ''}`}
+      onPointerDown={(event) => {
+        const target = event.target as HTMLElement | null;
+        if (
+          document.activeElement instanceof HTMLElement &&
+          target &&
+          !target.closest('input, textarea, select')
+        ) {
+          document.activeElement.blur();
+        }
+      }}
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -191,16 +252,17 @@ export function App() {
         onChange={handleFileInputChange}
       />
 
-      {!uiHidden ? (
+      {!chromeHidden ? (
         <TopBar
           onSelectInput={(kind) => void handleSelectInput(kind)}
           onTriggerImageUpload={handleTriggerImageUpload}
           onToggleFullscreen={handleToggleFullscreen}
-          onCapturePng={() => void handleCapturePng()}
+          onOpenExport={() => useFieldworkStore.getState().setExportDialogOpen(true)}
+          onOpenPresets={() => setRightTab('presets')}
         />
       ) : null}
 
-      {!uiHidden ? (
+      {!chromeHidden ? (
         <LeftPanel
           onTriggerImageUpload={handleTriggerImageUpload}
           onReleaseWebcam={handleReleaseWebcam}
@@ -208,14 +270,27 @@ export function App() {
       ) : null}
 
       <Viewport
-        containerRef={containerRef}
         canvasRef={canvasRef}
+        spaceStateRef={spaceStateRef}
+        onStageResize={handleStageResize}
         onDropImage={(file) => void handleLoadImageFile(file)}
       />
 
-      {!uiHidden ? <RightPanel onReset={handleReset} /> : null}
+      {!chromeHidden ? (
+        <RightPanel
+          activeTab={rightTab}
+          onSelectTab={setRightTab}
+          onReset={handleReset}
+          onNotify={notify}
+        />
+      ) : null}
 
-      {!uiHidden ? <StatusBar /> : null}
+      {!chromeHidden ? <StatusBar /> : null}
+
+      <ExportDialog
+        maxTextureSize={maxTextureSize}
+        onConfirmExport={() => void executeExport(false)}
+      />
     </div>
   );
 }
