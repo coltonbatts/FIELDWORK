@@ -1,37 +1,43 @@
 # FIELDWORK — Development Roadmap
 
-## Phase 01 — First Light (Current)
+## Phase 01 — First Light (`v0.1.0` — Complete)
 
 - [x] Vite + React + TypeScript + Three.js + Zustand local-first foundation
 - [x] Scientific instrument UI shell with locally bundled Geist typography
-- [x] Modular pipeline (`INPUT → ANALYSIS → GENERATOR → OUTPUT`)
-- [x] Procedural harmonic terrain test source (zero camera permissions on boot)
-- [x] Explicit-activation local webcam input with guaranteed track release
-- [x] Local photograph import (file picker and viewport drag-and-drop)
+- [x] Procedural harmonic terrain, explicit webcam input, and local image import
 - [x] GPU luminance analysis with ping-pong temporal smoothing
 - [x] `001 TOPOGRAPHY` GPU ribbon generator with hardware Z-buffer hidden-line occlusion
-- [x] Full live parameter set, freeze/resume, reset, fullscreen, hide UI, clean PNG capture
-- [x] Measured FPS and frame-time telemetry
+- [x] Freeze/resume, fullscreen, hide UI, reset, PNG capture, measured FPS
 
-## Phase 02 — Spatial Imaging
+## Phase 01.5 — The Instrument (`v0.2.0` — Complete)
 
-- Local monocular depth estimation (ONNX Runtime Web / WebGPU-accelerated depth model with documented license, checksum, and local storage in `public/models/`)
-- Depth preview & range normalization
-- Temporal depth stabilization
-- `002 POINT FIELD` 3D particle portrait generator
+- [x] Reliability audit fixes (transactional async input lifecycle, frozen input warm-up, invalid image recovery, dt-independent smoothing, real standalone `typecheck`)
+- [x] Decoupled `GeneratorRegistry`, `VisualGenerator<TParams>`, and `SignalAnalyzer` contracts
+- [x] Dedicated Composition System (8 canvas formats, non-destructive transforms, guides, separate preview zoom/pan with `Space` conflict resolution)
+- [x] Independent-resolution offscreen PNG export (up to `4096×4096`+ with proportional line weight, bit-exact sRGB, collision-safe filenames)
+- [x] Versioned (`schemaVersion: 1`) local Preset System (JSON import/export, localStorage persistence, immutable factory presets)
+- [x] Eight art-directed Factory Presets (`001 SURVEY` – `008 ECLIPSE`) with preset cycling (`[` / `]`) and contact sheet
+- [x] Darkroom Mode (`D` / `Esc`), Analysis Quality tiers (`Draft` / `Standard` / `High` / `Ultra`), Developer Diagnostics (`Shift+D`)
+- [x] Vitest automated test suite (22 tests) and developer/preset/shortcut documentation
+
+## Phase 02 — Spatial Imaging (Next)
+
+- Local monocular depth estimation (`SignalAnalyzer` implementation in a Web Worker using ONNX Runtime Web / WebGPU with documented local model storage in `public/models/`)
+- Live `LUMINANCE (2D)` / `DEPTH (ML)` signal switcher in `001 TOPOGRAPHY`
+- Depth preview, range normalization, and temporal depth stabilization
+- `002 POINT FIELD` 3D particle portrait generator registered in `GeneratorRegistry`
 - Interactive 3D orbital camera
 
 ## Phase 03 — Time
 
 - `003 AFTERIMAGE` long-exposure frame accumulation generator
 - GPU feedback buffers, decay, motion sensitivity, and blend modes
-- Frame differencing & optical flow analysis stage
+- Frame differencing & optical flow `SignalAnalyzer`
 
 ## Phase 04 — Interaction
 
 - Local MediaPipe hand and body landmark tracking in a Web Worker
-- Parameter modulation bus (map any control signal to any generator parameter)
-- Calibration & gesture presets (pinch-to-freeze, hand-distance density, stillness resolution)
+- Modulation bus mapping physical signals to any `ParameterSpec`
 
 ## Phase 05 — Synthesis
 
@@ -41,13 +47,11 @@
 
 ## Phase 06 — Production
 
-- Named preset management and JSON project serialization
 - Video recording (`MediaRecorder`) and image sequence export
-- High-resolution offscreen export and clean secondary display / projector output
-- Desktop packaging evaluation (Tauri 2 + native Syphon / FFmpeg integration)
+- Clean secondary display / projector output
+- Desktop packaging evaluation (Tauri 2 + native Syphon / FFmpeg)
 
 ## Phase 07 — Installation
 
 - Kiosk / exhibition boot mode
 - Automatic camera recovery and long-duration soak testing
-- Performance profiling across M1 Max, M2 Mac mini, M1 MacBook Air, and external projectors

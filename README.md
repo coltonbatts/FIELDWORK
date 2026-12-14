@@ -4,41 +4,48 @@
 
 ![FIELDWORK — 001 TOPOGRAPHY output](docs/assets/topography-still.png)
 
-FIELDWORK transforms physical movement, live camera feeds, photographs, and procedural mathematical fields into responsive generative artwork. Designed as a finely engineered artistic instrument for filmmaking, projection installations, live visual performance, generative photography, and experimental post-production.
+FIELDWORK transforms physical movement, live camera feeds, photographs, and procedural mathematical fields into responsive generative artwork. Engineered as a local-first creative instrument for filmmaking, projection installations, live visual performance, generative photography, and experimental post-production.
 
 ---
 
 ## Principles
 
 - **Local-first** — Runs entirely on your machine with zero cloud processing.
-- **Offline-capable** — All typography (`Geist Mono`, `Geist Sans`) and assets are bundled locally; zero network requests at runtime.
-- **Private by design** — Camera access is requested only on explicit activation, frames remain in local GPU memory, and media tracks are released immediately when switching inputs.
-- **No telemetry, accounts, or subscriptions** — User-owned tools and user-owned output.
-- **Non-destructive experimentation** — Freeze a live frame and continue tuning geometry, contrast, perspective, and color in real time.
+- **Offline-capable** — All typography (`Geist Mono`, `Geist Sans`) and assets are bundled locally; zero runtime network requests.
+- **Private by design** — Camera access is requested only on explicit activation, frames remain in local GPU memory, and media tracks are released immediately when switching inputs or cancelling activation.
+- **No telemetry, accounts, or subscriptions** — User-owned tools, presets, and artwork.
+- **Non-destructive experimentation** — Freeze a live frame, re-compose aspect ratios, switch presets, and export up to `4096×4096`+ PNG stills without altering source media.
 
 ---
 
-## Current Status — Phase 01: First Light
+## Current Status — Phase 01.5: The Instrument (`v0.2.0`)
 
 ![FIELDWORK — Instrument Interface](docs/assets/fieldwork-ui.png)
 
 | Module | Status | Notes |
 | --- | --- | --- |
-| `001 TOPOGRAPHY` | Implemented | Screen-space anti-aliased horizontal elevation ribbons with hardware Z-buffer hidden-line occlusion |
+| `001 TOPOGRAPHY` | Implemented (`v0.2.0`) | Screen-space anti-aliased ribbons, hardware Z-buffer hidden-line occlusion, 8 factory presets |
 | `002 POINT FIELD` | Planned (Phase 02) | Three-dimensional spatial particle portrait + monocular depth estimation |
 | `003 AFTERIMAGE` | Planned (Phase 03) | Long-exposure temporal frame accumulation and photographic decay |
 | `004 CONTOUR` | Planned (Phase 05) | Continuous cartographic isolines from signal intensity or depth |
 | `005 DISPLACEMENT` | Planned (Phase 05) | Continuously deforming sculptural surface mesh |
 
-### Inputs (Phase 01)
+### Key Capabilities (`v0.2.0`)
 
-- **Procedural (`HARMONIC TERRAIN`)** — GPU-synthesized animated mathematical relief active on launch without camera permissions.
-- **Webcam** — Explicit-activation local camera capture with live indicator and immediate `MediaStreamTrack` release.
-- **Local Image** — Import still photographs via file dialog or drag-and-drop directly onto the viewport.
+- **Inputs**: GPU `Procedural` harmonic terrain (active on boot without camera permission), explicit-activation `Webcam` with transactional cancellation & track release, and local `Image` import (dialog or drag-and-drop) with invalid-file recovery.
+- **Composition System**: 8 canvas formats (`Free`, `1:1`, `3:2`, `4:3`, `16:9`, `2.39:1`, `9:16`, `Custom`), non-destructive framing (`Scale`, `Position X/Y`, `Rotation`, `Fit`, `Fill`, `Center`, `Reset`), non-exported SVG guides (`Rule of Thirds`, `Crosshair`, `Safe Margins`), and independent preview zoom/pan.
+- **Independent-Resolution PNG Export**: Direct offscreen WebGL rendering (`Viewport`, `1080p`, `2160p`, `4096px long edge`, or `Custom`) with proportional line weight, bit-exact sRGB color fidelity, paused simulation/temporal buffers, and collision-safe naming (`FIELDWORK_001_TOPOGRAPHY_SURVEY_YYYYMMDD_001.png`).
+- **Versioned Preset System**: 8 immutable factory presets (`001 SURVEY` – `008 ECLIPSE`), local custom preset management (`Save`, `Duplicate`, `Rename`, `Delete`), JSON import/export (`schemaVersion: 1`), and automatic session restoration.
+- **Darkroom Mode (`D` / `Esc`)**: Pure black surround, zero UI, zero guides or toasts, auto-hiding cursor for gallery viewing.
+- **Analysis Quality & Diagnostics**: Configurable GPU analysis resolution (`Draft`, `Standard`, `High`, `Ultra`), frame-rate-independent temporal smoothing, and discreet multi-pass diagnostics overlay (`Shift+D`).
 
-### Elevation Signal
+---
 
-Phase 01 derives elevation from **2D Rec.709 luminance** (`LUMINANCE 2D`) via a GPU analysis pass with ping-pong temporal exponential moving average smoothing. True monocular depth estimation (`DEPTH ML`) will be introduced in Phase 02 as an interchangeable analysis signal.
+## Factory Presets (`001 TOPOGRAPHY`)
+
+![FIELDWORK Factory Preset Contact Sheet](docs/assets/presets/contact-sheet.png)
+
+Cycle presets at any time with `[` and `]`, or manage custom presets in the `PRESETS` inspector tab.
 
 ---
 
@@ -47,7 +54,7 @@ Phase 01 derives elevation from **2D Rec.709 luminance** (`LUMINANCE 2D`) via a 
 ### Requirements
 
 - Node.js 20+ (developed on Apple Silicon macOS with Node 24)
-- A WebGL2-capable browser (Chrome, Safari, Arc, Firefox)
+- WebGL2-capable browser (Chrome, Safari, Arc, Firefox)
 
 ### Install & Run
 
@@ -56,12 +63,13 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173/` in your browser.
+Open `http://127.0.0.1:5173/`.
 
-### Build & Typecheck
+### Typecheck, Test & Build
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 npm run preview
 ```
@@ -70,79 +78,45 @@ npm run preview
 
 ## Controls & Shortcuts
 
-Keyboard shortcuts are disabled automatically while editing numeric or hex inputs. Click the canvas at any time to release input focus.
-
 | Key | Action |
 | --- | --- |
-| `Space` | Freeze / resume live frame |
+| `Space` (tap) | Freeze / resume live frame |
+| `Space` (hold) + `Drag` | Pan viewport preview (does not affect export) |
+| `Scroll Wheel` | Zoom viewport preview (`35%`–`400%`) |
+| `Double-Click Viewport` | Reset preview zoom & pan |
+| `D` / `Escape` | Enter / exit Darkroom Mode |
+| `H` | Hide / restore interface panels |
 | `F` | Toggle fullscreen |
-| `H` | Hide / restore interface (full-bleed artwork view) |
-| `R` | Reset active generator to default preset |
-| `S` | Capture clean full-resolution PNG (artwork only, zero UI) |
-| `1`–`5` | Select generator |
+| `S` | Quick PNG export at active resolution preset |
+| `[` / `]` | Previous / next preset |
+| `R` | Reset to `001 SURVEY` factory defaults |
+| `Shift + D` | Toggle Developer Diagnostics overlay |
 
-Double-click any parameter slider or label in the right panel to restore that individual control to its default value.
-
-### `001 TOPOGRAPHY` Parameters
-
-- **Geometry**: `LINE COUNT` (`16–160`), `LINE THICKNESS` (`0.40–4.00 PX`), `DISPLACEMENT` (`0.00–1.00`), `HORIZONTAL RES` (`48–512 PTS`), `PERSPECTIVE` (`0.00–1.00`), `DEPTH OCCLUSION` (`ON / OFF`)
-- **Signal**: `BRIGHTNESS` (`-0.50–0.50`), `CONTRAST` (`0.20–3.00`), `SMOOTHING` (`0.00–0.96`), `INVERT SIGNAL`, `MIRROR INPUT`, `FREEZE FRAME`
-- **Appearance**: `BACKGROUND` (hex + picker), `FOREGROUND` (hex + picker)
+See [Keyboard Shortcuts](docs/KEYBOARD_SHORTCUTS.md) for the complete reference.
 
 ---
 
 ## Architecture
 
-FIELDWORK separates its WebGL2 rendering engine (`src/engine/`) from the React interface (`src/components/`, `src/app/`). The processing pipeline is modular so every stage can evolve independently:
+FIELDWORK separates its WebGL2 engine (`src/engine/`) from React (`src/components/`, `src/app/`) and decouples concrete generators behind `GeneratorRegistry` and `SignalAnalyzer`:
 
 ```
-┌─────────────┐     ┌──────────────────┐     ┌──────────────────┐     ┌──────────────┐
-│    INPUT    │ ──▶ │     ANALYSIS     │ ──▶ │ VISUAL GENERATOR │ ──▶ │    OUTPUT    │
-│             │     │                  │     │                  │     │              │
-│ Procedural  │     │ Rec.709 Lum (2D) │     │ 001 TOPOGRAPHY   │     │ Live Canvas  │
-│ Webcam      │     │ GPU EMA Smooth   │     │ Ribbons + Z-Skirt│     │ Clean PNG    │
-│ Local Image │     │ Snapshot Freeze  │     │ (002–005 Next)   │     │ Fullscreen   │
-└─────────────┘     └──────────────────┘     └──────────────────┘     └──────────────┘
+┌─────────────┐     ┌──────────────────┐     ┌─────────────────────────┐     ┌──────────────────┐
+│    INPUT    │ ──▶ │ SIGNAL ANALYZER  │ ──▶ │ VISUAL GENERATOR (REG.) │ ──▶ │      OUTPUT      │
+│             │     │                  │     │                         │     │                  │
+│ Procedural  │     │ Rec.709 Lum (2D) │     │ 001 TOPOGRAPHY          │     │ Live Canvas      │
+│ Webcam      │     │ GPU Composition  │     │ Ribbons + Z-Skirt       │     │ Offscreen PNG    │
+│ Local Image │     │ dt EMA Smooth    │     │ (002–005 Next)          │     │ Darkroom / Full  │
+└─────────────┘     └──────────────────┘     └─────────────────────────┘     └──────────────────┘
 ```
 
-### Technical Stack
+### Documentation
 
-- **Runtime & UI**: Vite, React 19, TypeScript (strict), Zustand, Vanilla CSS
-- **Graphics**: Three.js (WebGL2) + custom GLSL vertex/fragment shaders
-- **Typography**: Locally bundled `@fontsource/geist-mono` and `@fontsource/geist-sans`
-
-### Project Layout
-
-```
-src/
-  app/          Application shell and lifecycle orchestration
-  components/   TopBar, LeftPanel, Viewport, RightPanel, StatusBar, precision controls
-  engine/
-    inputs/     ProceduralInput, WebcamInput, ImageInput
-    analysis/   LuminanceAnalyzer (GPU ping-pong temporal EMA + snapshot freeze)
-    generators/ TopographyGenerator and generator catalog registry
-    output/     CaptureService (clean native-resolution PNG export)
-    pipeline/   FieldworkEngine (headless-of-React render loop & telemetry)
-  shaders/      GLSL shaders (procedural field, luminance analysis, ribbons & occlusion)
-  presets/      Artistic defaults and parameter metadata
-  stores/       Zustand UI/parameter/telemetry store
-  hooks/        Keyboard shortcut controller
-  styles/       Design tokens and instrument stylesheet
-  types/        Core pipeline and generator contracts
-docs/
-  ARCHITECTURE.md
-  CREATIVE_DIRECTION.md
-  PERFORMANCE.md
-  ROADMAP.md
-  SESSION_LOG.md
-```
-
----
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md) — Pipeline design, shader passes, and technical decisions
-- [Creative Direction](docs/CREATIVE_DIRECTION.md) — Visual identity, palette, and artistic intent
-- [Performance](docs/PERFORMANCE.md) — GPU budgets, draw-call complexity, and resource disposal
+- [Architecture](docs/ARCHITECTURE.md) — Pipeline contracts, transactional inputs, offscreen export, and shaders
+- [Generator Development](docs/GENERATOR_DEVELOPMENT.md) — Adding a new `VisualGenerator` or `SignalAnalyzer`
+- [Preset Format](docs/PRESET_FORMAT.md) — `schemaVersion: 1` JSON schema, validation, and storage
+- [Keyboard Shortcuts](docs/KEYBOARD_SHORTCUTS.md) — Full shortcut and viewport navigation guide
+- [Creative Direction](docs/CREATIVE_DIRECTION.md) — Visual identity, Darkroom mode, and factory preset notes
+- [Performance](docs/PERFORMANCE.md) — Analysis quality tiers, multi-pass diagnostics, and verified measurements
 - [Roadmap](docs/ROADMAP.md) — Phases 01 through 07
-- [Session Log](docs/SESSION_LOG.md) — Verified metrics, engineering notes, and next experiments
+- [Session Log](docs/SESSION_LOG.md) — Verified metrics, test results, and Phase 02 preparation
