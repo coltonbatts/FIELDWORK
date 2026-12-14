@@ -1,0 +1,27 @@
+:root {
+  --bg-app: #0b0b0b;
+  --bg-panel: #111111;
+  --bg-panel-elevated: #161616;
+  --bg-control: #0d0d0d;
+  --bg-hover: #1a1a1a;
+
+  --border-primary: #292929;
+  --border-subtle: #1e1e1e;
+  --border-active: #444444;
+
+  --text-primary: #e8e8e8;
+  --text-secondary: #888888;
+  --text-muted: #555555;
+
+  --accent: #ff5c2a;
+  --accent-dim: rgba(255, 92, 42, 0.16);
+  --danger: #ff453a;
+
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+
+  --topbar-height: 40px;
+  --statusbar-height: 28px;
+  --left-panel-width: 224px;
+  --right-panel-width: 280px;
+}
